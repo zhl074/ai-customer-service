@@ -1,0 +1,42 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ---------- 虚拟环境 ----------
+.venv/
+venv/
+env/
+ENV/
+
+# ---------- 运行时生成物 ----------
+# 向量库（体积大，可由 rag.py 重建）
+data/chroma_db/
+# 服务日志与进程号
+*.log
+*.pid
+
+# ---------- 敏感信息 ----------
+# 密钥一律走环境变量，禁止提交
+.env
+.env.*
+*.pem
+*.key
+.secrets
+
+# ---------- 编辑器 / 系统 ----------
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 其他 ----------
+.tmp/

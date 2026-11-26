@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>星辰商城 · 智能客服</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#fff; --line:#e6e8ec; --text:#1f2329;
+    --muted:#8a9199; --brand:#2f6bff; --brand-soft:#eaf0ff;
+    --user:#2f6bff; --warn:#f59e0b; --ok:#10b981;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    display:flex;justify-content:center;align-items:center;
+  }
+  .app{
+    width:min(780px,100%);height:min(90vh,880px);
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    display:flex;flex-direction:column;overflow:hidden;
+    box-shadow:0 8px 30px rgba(20,30,60,.08);position:relative;
+  }
+  header{
+    padding:14px 18px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;flex-shrink:0;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+  .dot.ok{background:var(--ok)} .dot.bad{background:#ef4444}
+  .title{font-weight:600;font-size:15px}
+  .sub{font-size:12px;color:var(--muted);margin-left:auto}
+  .messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .msg{display:flex;gap:9px;max-width:88%}
+  .msg.user{align-self:flex-end;flex-direction:row-reverse}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:600;color:#fff;background:var(--brand);
+  }
+  .msg.user .avatar{background:#9aa4b2}
+  .bubble{
+    background:#f2f4f7;padding:10px 14px;border-radius:12px;
+    font-size:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word;
+  }
+  .msg.user .bubble{background:var(--user);color:#fff}
+  .bubble img.thumb{
+    display:block;max-width:230px;max-height:230px;border-radius:8px;
+    margin-bottom:8px;border:1px solid rgba(255,255,255,.35);
+  }
+  .meta-row{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .chip{
+    font-size:11px;padding:2px 8px;border-radius:20px;
+    background:var(--brand-soft);color:var(--brand);border:1px solid #d6e2ff;
+  }
+  .chip.warn{background:#fff7e6;color:#b45309;border-color:#fde7b0}
+  .chip.gray{background:#f2f4f7;color:var(--muted);border-color:var(--line)}
+  .vision{
+    margin-top:8px;border:1px solid var(--line);border-radius:10px;
+    background:#fafbfc;font-size:12.5px;overflow:hidden;
+  }
+  .vision summary{
+    cursor:pointer;padding:7px 11px;color:var(--brand);font-weight:500;
+    list-style:none;user-select:none;
+  }
+  .vision summary::-webkit-details-marker{display:none}
+  .vision summary::before{content:"🔍 "; }
+  .vision .vbody{padding:0 11px 10px;color:#4a5159;white-space:pre-wrap;line-height:1.7}
+  .typing::after{
+    content:"▍";animation:blink 1s steps(2,start) infinite;color:var(--brand);
+  }
+  @keyframes blink{50%{opacity:0}}
+  footer{padding:10px 14px 12px;border-top:1px solid var(--line);flex-shrink:0;background:#fff}
+  .preview-strip{
+    display:none;align-items:center;gap:10px;margin-bottom:9px;
+    padding:8px 10px;background:#f7f8fa;border:1px dashed var(--line);border-radius:10px;
+  }
+  .preview-strip.show{display:flex}
+  .preview-strip img{width:52px;height:52px;object-fit:cover;border-radius:7px;border:1px solid var(--line)}
+  .preview-strip .pinfo{font-size:12.5px;color:var(--muted);flex:1}
+  .preview-strip .pinfo b{color:var(--text);display:block;font-size:13px;margin-bottom:2px}
+  .px{
+    border:none;background:#e9ecf1;color:#5c646e;width:24px;height:24px;
+    border-radius:50%;cursor:pointer;font-size:14px;line-height:1;
+  }
+  .px:hover{background:#dcdfe5}
+  .input-row{display:flex;gap:8px;align-items:flex-end}
+  .icon-btn{
+    width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+    background:#fff;cursor:pointer;font-size:18px;line-height:1;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;color:#5c646e;
+  }
+  .icon-btn:hover{background:#f2f4f7;border-color:#cfd4db}
+  textarea{
+    flex:1;resize:none;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:14px;font-family:inherit;line-height:1.5;
+    max-height:120px;outline:none;
+  }
+  textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,107,255,.12)}
+  button.t{
+    border:none;border-radius:10px;padding:10px 16px;font-size:14px;
+    font-family:inherit;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  button.t:disabled{opacity:.5;cursor:not-allowed}
+  .btn-send{background:var(--brand);color:#fff}
+  .btn-send:hover:not(:disabled){background:#2559d6}
+  .btn-human{background:#fff;color:#b45309;border:1px solid #fde7b0}
+  .btn-human:hover:not(:disabled){background:#fff7e6}
+  .tools{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .tools button{
+    font-size:12px;padding:6px 11px;background:#f2f4f7;color:var(--muted);
+    border:none;border-radius:8px;cursor:pointer;font-family:inherit;
+  }
+  .tools button:hover{background:#e6e8ec;color:var(--text)}
+  .welcome{color:var(--muted);font-size:13px;text-align:center;padding:30px 10px;line-height:1.9}
+  .welcome b{color:var(--text)}
+  .drop-mask{
+    position:absolute;inset:0;background:rgba(47,107,255,.08);
+    border:2px dashed var(--brand);border-radius:14px;
+    display:none;align-items:center;justify-content:center;
+    color:var(--brand);font-weight:600;font-size:15px;z-index:9;pointer-events:none;
+  }
+  .drop-mask.show{display:flex}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="drop-mask" id="dropMask">松手即可添加图片</div>
+
+  <header>
+    <span class="dot" id="statusDot"></span>
+    <span class="title">星辰商城 · 智能客服</span>
+    <span class="sub" id="statusText">连接中…</span>
+  </header>
+
+  <div class="messages" id="messages">
+    <div class="welcome" id="welcome">
+      <b>您好，我是小星 👋</b><br />
+      可以问我退换货、物流、支付发票、会员权益等问题。<br />
+      <span style="color:#2f6bff">也支持发图片</span>——商品破损、错发漏发、单据截图都可以直接拍给我。
+    </div>
+  </div>
+
+  <footer>
+    <div class="preview-strip" id="previewStrip">
+      <img id="previewImg" alt="预览" />
+      <div class="pinfo"><b id="previewName">图片</b><span id="previewSize"></span></div>
+      <button class="px" id="btnRemoveImg" title="移除图片">✕</button>
+    </div>
+
+    <div class="input-row">
+      <button class="icon-btn" id="btnPickImg" title="上传图片（也可直接粘贴/拖入）">🖼</button>
+      <textarea id="input" rows="1" placeholder="输入问题，或点左侧上传图片。Enter 发送，Shift+Enter 换行"></textarea>
+      <button class="t btn-human" id="btnHuman">转人工</button>
+      <button class="t btn-send" id="btnSend">发送</button>
+    </div>
+    <div class="tools">
+      <button data-q="退货要几天？">退货要几天</button>
+      <button data-q="运费怎么算？">运费怎么算</button>
+      <button data-q="怎么开发票？">怎么开发票</button>
+      <button data-q="会员有什么权益？">会员权益</button>
+      <button id="btnReset">清空对话</button>
+    </div>
+  </footer>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" style="display:none" />
+
+<script>
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const btnSend = document.getElementById('btnSend');
+const btnHuman = document.getElementById('btnHuman');
+const btnReset = document.getElementById('btnReset');
+const btnPickImg = document.getElementById('btnPickImg');
+const fileInput = document.getElementById('fileInput');
+const previewStrip = document.getElementById('previewStrip');
+const previewImg = document.getElementById('previewImg');
+const previewName = document.getElementById('previewName');
+const previewSize = document.getElementById('previewSize');
+const btnRemoveImg = document.getElementById('btnRemoveImg');
+const dropMask = document.getElementById('dropMask');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+
+let sessionId = localStorage.getItem('cs_session') || null;
+let busy = false;
+let pendingImage = null;   // data URL
+let pendingName = '';
+
+/* ================= 健康检查 ================= */
+async function checkHealth(){
+  try{
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    if (d.status === 'ok'){
+      statusDot.className = 'dot ok';
+      statusText.textContent = `${d.model} · 知识库 ${d.knowledge_chunks} 片段`;
+    } else {
+      statusDot.className = 'dot bad';
+      statusText.textContent = d.api_key_set ? '知识库未就绪' : '未配置 API Key';
+    }
+  }catch(e){
+    statusDot.className = 'dot bad';
+    statusText.textContent = '服务未启动';
+  }
+}
+checkHealth();
+
+/* ================= 图片处理 ================= */
+function humanSize(bytes){
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(0) + ' KB';
+  return (bytes/1024/1024).toFixed(1) + ' MB';
+}
+
+/* 压缩到最长边 1280、JPEG 0.85，避免请求体过大 */
+function compressImage(file){
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')){
+      reject(new Error('不是图片文件')); return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';           // PNG 透明背景转白底，避免变黑
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        URL.revokeObjectURL(url);
+        resolve({ dataUrl, width: w, height: h });
+      }catch(err){ reject(err); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+    img.src = url;
+  });
+}
+
+async function attachImage(file){
+  if (!file) return;
+  if (file.size > 12 * 1024 * 1024){
+    alert('图片太大（超过 12MB），请换一张');
+    return;
+  }
+  try{
+    const { dataUrl, width, height } = await compressImage(file);
+    pendingImage = dataUrl;
+    pendingName = file.name || '粘贴的图片';
+    previewImg.src = dataUrl;
+    previewName.textContent = pendingName;
+    previewSize.textContent = ` ${width}×${height} · ${humanSize(Math.round(dataUrl.length*3/4))}`;
+    previewStrip.classList.add('show');
+  }catch(e){
+    alert('图片处理失败：' + e.message);
+  }
+}
+
+function clearPendingImage(){
+  pendingImage = null;
+  pendingName = '';
+  previewStrip.classList.remove('show');
+  previewImg.src = '';
+  fileInput.value = '';
+}
+
+btnPickImg.onclick = () => fileInput.click();
+fileInput.onchange = e => { if (e.target.files[0]) attachImage(e.target.files[0]); };
+btnRemoveImg.onclick = clearPendingImage;
+
+/* 粘贴上传 */
+document.addEventListener('paste', e => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const it of items){
+    if (it.type && it.type.startsWith('image/')){
+      e.preventDefault();
+      attachImage(it.getAsFile());
+      return;
+    }
+  }
+});
+
+/* 拖拽上传 */
+let dragDepth = 0;
+document.addEventListener('dragenter', e => {
+  if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')){
+    dragDepth++; dropMask.classList.add('show');
+  }
+});
+document.addEventListener('dragleave', e => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dropMask.classList.remove('show');
+});
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0; dropMask.classList.remove('show');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) attachImage(f);
+});
+
+/* ================= 消息渲染 ================= */
+function addMsg(role, text, imageUrl){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + role;
+  const av = document.createElement('div');
+  av.className = 'avatar';
+  av.textContent = role === 'user' ? '我' : '星';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  if (imageUrl){
+    const im = document.createElement('img');
+    im.className = 'thumb';
+    im.src = imageUrl;
+    im.alt = '用户上传的图片';
+    bubble.appendChild(im);
+  }
+  const txt = document.createElement('span');
+  txt.textContent = text || '';
+  bubble.appendChild(txt);
+  const box = document.createElement('div');
+  box.appendChild(bubble);
+  wrap.appendChild(av);
+  wrap.appendChild(box);
+  messagesEl.appendChild(wrap);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return { wrap, bubble, box, txt };
+}
+
+function addVisionCard(box, desc){
+  const d = document.createElement('details');
+  d.className = 'vision';
+  const s = document.createElement('summary');
+  s.textContent = '图片识别结果';
+  const b = document.createElement('div');
+  b.className = 'vbody';
+  b.textContent = desc;
+  d.appendChild(s); d.appendChild(b);
+  box.appendChild(d);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function addMeta(box, data){
+  const row = document.createElement('div');
+  row.className = 'meta-row';
+  if (data.sources && data.sources.length){
+    data.sources.forEach(s => {
+      const c = document.createElement('span');
+      c.className = 'chip'; c.textContent = '📄 ' + s;
+      row.appendChild(c);
+    });
+  }
+  if (typeof data.score === 'number'){
+    const c = document.createElement('span');
+    c.className = 'chip gray'; c.textContent = '相关度 ' + data.score;
+    row.appendChild(c);
+  }
+  if (data.handoff_suggested){
+    const c = document.createElement('span');
+    c.className = 'chip warn'; c.textContent = '建议转人工';
+    row.appendChild(c);
+  }
+  if (data.handoff){
+    const c = document.createElement('span');
+    c.className = 'chip warn'; c.textContent = '已转人工';
+    row.appendChild(c);
+  }
+  if (row.children.length) box.appendChild(row);
+}
+
+function setBusy(v){
+  busy = v;
+  btnSend.disabled = v;
+  btnHuman.disabled = v;
+  btnPickImg.disabled = v;
+  btnSend.textContent = v ? '生成中' : '发送';
+}
+
+/* ================= 发送（SSE 流式） ================= */
+async function sendMessage(text, image){
+  if (busy) return;
+  if (!text.trim() && !image) return;
+
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  addMsg('user', text, image);
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  setBusy(true);
+
+  const { bubble, box, txt } = addMsg('assistant', '');
+  bubble.classList.add('typing');
+
+  const body = { message: text, session_id: sessionId };
+  if (image) body.image = image;
+
+  try{
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok){
+      let detail = 'HTTP ' + resp.status;
+      try{ const j = await resp.json(); detail = j.detail || detail; }catch(e){}
+      throw new Error(detail);
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buf = '';
+
+    while (true){
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+
+      for (const part of parts){
+        const line = part.trim();
+        if (!line.startsWith('data:')) continue;
+        let data;
+        try { data = JSON.parse(line.slice(5).trim()); } catch { continue; }
+
+        if (data.type === 'session'){
+          sessionId = data.session_id;
+          localStorage.setItem('cs_session', sessionId);
+        } else if (data.type === 'stage'){
+          txt.textContent = data.text || '';
+          bubble.classList.add('typing');
+        } else if (data.type === 'vision'){
+          bubble.classList.remove('typing');
+          txt.textContent = '';
+          addVisionCard(box, data.text);
+        } else if (data.type === 'vision_error'){
+          bubble.classList.remove('typing');
+          txt.textContent = '⚠️ 图片没能识别：' + data.message + '\n';
+        } else if (data.type === 'token'){
+          bubble.classList.remove('typing');
+          txt.textContent += data.text;
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        } else if (data.type === 'meta'){
+          addMeta(box, data);
+        } else if (data.type === 'error'){
+          bubble.classList.remove('typing');
+          txt.textContent = '⚠️ ' + data.message;
+        }
+      }
+    }
+  }catch(err){
+    bubble.classList.remove('typing');
+    txt.textContent = '⚠️ 请求失败：' + err.message;
+  }finally{
+    bubble.classList.remove('typing');
+    setBusy(false);
+    inputEl.focus();
+  }
+}
+
+btnSend.onclick = () => {
+  const t = inputEl.value;
+  const img = pendingImage;
+  clearPendingImage();
+  sendMessage(t, img);
+};
+
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    const t = inputEl.value;
+    const img = pendingImage;
+    if (!t.trim() && !img) return;
+    clearPendingImage();
+    sendMessage(t, img);
+  }
+});
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+});
+
+btnHuman.onclick = async () => {
+  if (!sessionId){ alert('请先发一条消息'); return; }
+  try{
+    const r = await fetch('/api/handoff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, reason: '用户点击转人工按钮' })
+    });
+    const d = await r.json();
+    const tip = d.ticket ? `已转人工，工单号 ${d.ticket.ticket_id}` : '已在人工队列中';
+    addMsg('assistant', '👤 ' + tip + '，请稍候。');
+  }catch(e){ alert('转人工失败：' + e.message); }
+};
+
+btnReset.onclick = async () => {
+  if (sessionId){
+    try{
+      await fetch('/api/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId, reason: 'reset' })
+      });
+    }catch(e){}
+  }
+  sessionId = null;
+  localStorage.removeItem('cs_session');
+  clearPendingImage();
+  messagesEl.innerHTML = '';
+  const w = document.createElement('div');
+  w.className = 'welcome'; w.id = 'welcome';
+  w.innerHTML = '<b>您好，我是小星 👋</b><br />可以问我退换货、物流、支付发票、会员权益，也可以直接发图片。';
+  messagesEl.appendChild(w);
+};
+
+document.querySelectorAll('[data-q]').forEach(b => {
+  b.onclick = () => sendMessage(b.dataset.q, null);
+});
+
+inputEl.focus();
+</script>
+</body>
+</html>

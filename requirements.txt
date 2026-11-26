@@ -1,0 +1,15 @@
+# AI 智能客服系统 依赖
+# 安装： pip install -r requirements.txt
+
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+
+langchain>=1.0
+langchain-core>=1.0
+langchain-openai>=1.0
+langchain-chroma>=1.0
+langchain-text-splitters>=1.0
+
+chromadb>=1.0
+openai>=1.30
